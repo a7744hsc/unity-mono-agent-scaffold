@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "message_type": "ack",
+  "event_id": "synthetic-report-42",
+  "status": "accepted"
+}

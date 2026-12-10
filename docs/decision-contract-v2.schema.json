@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hearthstone-mac-lab:strategy-v2:contract-parts:1",
+  "description": "Shared v2 contract parts only, not a complete or deployed HTTP protocol.",
+  "oneOf": [
+    {"$ref": "#/$defs/ObservationQuality"},
+    {"$ref": "#/$defs/SnapshotConsistency"},
+    {"$ref": "#/$defs/ControlBinding"},
+    {"$ref": "#/$defs/ExecutionReceipt"},
+    {"$ref": "#/$defs/ExecutionUpdate"}
+  ],
+  "$defs": {
+    "Id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"},
+    "Digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "Refs": {"type": "array", "items": {"$ref": "#/$defs/Id"}, "uniqueItems": true, "maxItems": 256},
+    "Evidence": {"allOf": [{"$ref": "#/$defs/Refs"}, {"minItems": 1}]},
+    "ObservationQuality": {
+      "type": "object", "additionalProperties": false,
+      "required": ["state", "legal_actions", "adapter", "decision", "gaps"],
+      "properties": {
+        "state": {"enum": ["sufficient", "incomplete", "unavailable"]},
+        "legal_actions": {"enum": ["complete", "incomplete", "unknown", "not_applicable"]},
+        "adapter": {"enum": ["ready", "blocked", "unknown"]},
+        "decision": {"enum": ["required", "not_required", "unknown"]},
+        "gaps": {
+          "type": "array", "maxItems": 256,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["dimension", "code", "path", "blocks_decision"],
+            "properties": {
+              "dimension": {"enum": ["state", "legal_actions", "adapter", "decision"]},
+              "code": {"$ref": "#/$defs/Id"},
+              "path": {"type": "string", "maxLength": 256, "pattern": "^/"},
+              "blocks_decision": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
+    "ConsistencyCheck": {"enum": ["verified", "changed", "unknown"]},
+    "SnapshotConsistency": {
+      "type": "object", "additionalProperties": false,
+      "required": ["method", "status", "checks", "observation_refs"],
+      "properties": {
+        "method": {"enum": ["atomic", "guarded", "legacy_unverified"]},
+        "status": {"enum": ["coherent", "changed", "unknown"]},
+        "observation_refs": {"$ref": "#/$defs/Evidence"},
+        "checks": {
+          "type": "object", "additionalProperties": false,
+          "required": ["match", "connection", "phase", "interaction", "state", "legal_actions"],
+          "properties": {
+            "match": {"$ref": "#/$defs/ConsistencyCheck"},
+            "connection": {"$ref": "#/$defs/ConsistencyCheck"},
+            "phase": {"$ref": "#/$defs/ConsistencyCheck"},
+            "interaction": {"$ref": "#/$defs/ConsistencyCheck"},
+            "state": {"$ref": "#/$defs/ConsistencyCheck"},
+            "legal_actions": {"$ref": "#/$defs/ConsistencyCheck"}
+          }
+        }
+      }
+    },
+    "BindingCheck": {"enum": ["verified", "failed", "unknown"]},
+    "ControlBinding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "observed_game_id", "match_id", "controller_session_id",
+                   "connection_generation", "start_execution_id", "checks",
+                   "unresolved_execution_ids", "evidence_refs"],
+      "properties": {
+        "status": {"enum": ["unbound", "observed", "confirmed"]},
+        "observed_game_id": {"oneOf": [{"$ref": "#/$defs/Id"}, {"type": "null"}]},
+        "match_id": {"oneOf": [{"$ref": "#/$defs/Id"}, {"type": "null"}]},
+        "controller_session_id": {"$ref": "#/$defs/Id"},
+        "connection_generation": {"type": "integer", "minimum": 1},
+        "start_execution_id": {"oneOf": [{"$ref": "#/$defs/Id"}, {"type": "null"}]},
+        "unresolved_execution_ids": {"$ref": "#/$defs/Refs"},
+        "quarantined_execution_ids": {"$ref": "#/$defs/Refs"},
+        "evidence_refs": {"$ref": "#/$defs/Refs"},
+        "checks": {
+          "type": "object", "additionalProperties": false,
+          "required": ["start", "identity", "mode", "opponent", "connection", "prior_executions", "cleanup"],
+          "properties": {
+            "start": {"$ref": "#/$defs/BindingCheck"},
+            "identity": {"$ref": "#/$defs/BindingCheck"},
+            "mode": {"$ref": "#/$defs/BindingCheck"},
+            "opponent": {"$ref": "#/$defs/BindingCheck"},
+            "connection": {"$ref": "#/$defs/BindingCheck"},
+            "prior_executions": {"$ref": "#/$defs/BindingCheck"},
+            "cleanup": {"$ref": "#/$defs/BindingCheck"}
+          }
+        }
+      }
+    },
+    "ExecutionFacts": {
+      "type": "object", "additionalProperties": false,
+      "required": ["dispatch", "submission", "effect", "progress"],
+      "properties": {
+        "dispatch": {"enum": ["unknown", "not_dispatched", "dispatched"]},
+        "submission": {"enum": ["unknown", "not_submitted", "confirmed"]},
+        "effect": {"enum": ["unknown", "confirmed", "not_applicable"]},
+        "progress": {"enum": ["unknown", "resolving", "awaiting_input", "stable", "terminal", "superseded"]}
+      }
+    },
+    "ExecutionReceipt": {
+      "type": "object", "additionalProperties": false,
+      "required": ["execution_id", "match_id", "controller_session_id", "connection_generation",
+                   "decision_id", "step_id", "revision", "facts", "evidence_refs", "observation_refs"],
+      "properties": {
+        "execution_id": {"$ref": "#/$defs/Id"},
+        "match_id": {"$ref": "#/$defs/Id"},
+        "controller_session_id": {"$ref": "#/$defs/Id"},
+        "connection_generation": {"type": "integer", "minimum": 1},
+        "decision_id": {"$ref": "#/$defs/Id"},
+        "step_id": {"$ref": "#/$defs/Id"},
+        "revision": {"type": "integer", "const": 0},
+        "code": {"$ref": "#/$defs/Id"},
+        "facts": {"$ref": "#/$defs/ExecutionFacts"},
+        "evidence_refs": {"$ref": "#/$defs/Evidence"},
+        "observation_refs": {"$ref": "#/$defs/Refs"}
+      }
+    },
+    "ExecutionUpdate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["event_id", "execution_id", "match_id", "receipt_sha256", "revision",
+                   "facts", "evidence_refs", "observation_refs"],
+      "properties": {
+        "event_id": {"$ref": "#/$defs/Id"},
+        "execution_id": {"$ref": "#/$defs/Id"},
+        "match_id": {"$ref": "#/$defs/Id"},
+        "receipt_sha256": {"$ref": "#/$defs/Digest"},
+        "revision": {"type": "integer", "minimum": 1},
+        "facts": {"$ref": "#/$defs/ExecutionFacts"},
+        "evidence_refs": {"$ref": "#/$defs/Evidence"},
+        "observation_refs": {"$ref": "#/$defs/Refs"}
+      }
+    }
+  }
+}

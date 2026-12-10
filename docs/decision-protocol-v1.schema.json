@@ -1,0 +1,475 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hearthstone local strategy API v1 - proposed contract, not an implemented service",
+  "description": "Player-view messages only. Cross-message, visibility and action-legality rules are normative in decision-protocol-v1.md.",
+  "oneOf": [
+    {"$ref": "#/$defs/decision_request"},
+    {"$ref": "#/$defs/decision_response"},
+    {"$ref": "#/$defs/execution_report"},
+    {"$ref": "#/$defs/match_end"},
+    {"$ref": "#/$defs/ack"},
+    {"$ref": "#/$defs/api_error"}
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "entity_id": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "nullable_entity_id": {"anyOf": [{"$ref": "#/$defs/entity_id"}, {"type": "null"}]},
+    "entity_ids": {"type": "array", "items": {"$ref": "#/$defs/entity_id"}, "uniqueItems": true, "maxItems": 32},
+    "counter": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+    "nullable_counter": {"anyOf": [{"$ref": "#/$defs/counter"}, {"type": "null"}]},
+    "nullable_int": {"type": ["integer", "null"], "minimum": -2147483648, "maximum": 2147483647},
+    "nullable_bool": {"type": ["boolean", "null"]},
+    "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "timestamp_ms": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "token": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
+    "card_id": {"type": "string", "minLength": 1, "maxLength": 96},
+    "card_type": {"enum": ["hero", "hero_power", "minion", "spell", "weapon", "location", "enchantment", "other"]},
+    "action_kind": {"enum": ["mulligan", "play_minion", "play_weapon", "play_location", "activate_location", "attack", "cast_spell", "hero_power", "choose", "end_turn", "concede"]},
+    "code": {
+      "enum": ["OK", "WAIT_COMPLETE", "STOP_REQUESTED", "MODEL_TIMEOUT", "MODEL_ERROR",
+        "INVALID_REQUEST", "INVALID_RESPONSE", "VERSION_UNSUPPORTED", "REQUEST_ID_CONFLICT", "ACTION_NOT_OFFERED",
+        "UNSUPPORTED_ACTION", "STATE_STALE", "ACTION_NO_LONGER_LEGAL", "EXPIRED",
+        "PLAN_TIME_BUDGET", "PHASE_INTERRUPTED", "TURN_CHANGED", "NEW_INFORMATION",
+        "MATCH_CHANGED", "LOCAL_SAFETY_STOP", "EFFECT_UNKNOWN", "CLEANUP_UNCONFIRMED",
+        "DEPENDENCY_NOT_CONFIRMED", "PAYLOAD_TOO_LARGE", "RATE_LIMITED", "INTERNAL_ERROR"]
+    },
+    "counters": {
+      "type": "object", "maxProperties": 64,
+      "propertyNames": {"$ref": "#/$defs/token"},
+      "additionalProperties": {"$ref": "#/$defs/nullable_int"}
+    },
+    "attributes": {
+      "type": "object", "additionalProperties": false,
+      "required": ["attack", "health", "max_health", "armor", "cost", "cost_currency", "durability",
+        "attacks_remaining", "exhausted", "silenced", "dormant", "charges"],
+      "properties": {
+        "attack": {"$ref": "#/$defs/nullable_counter"},
+        "health": {"$ref": "#/$defs/nullable_int"},
+        "max_health": {"$ref": "#/$defs/nullable_counter"},
+        "armor": {"$ref": "#/$defs/nullable_counter"},
+        "cost": {"$ref": "#/$defs/nullable_counter"},
+        "cost_currency": {"enum": ["mana", "health", "armor", "other", null]},
+        "durability": {"$ref": "#/$defs/nullable_counter"},
+        "attacks_remaining": {"$ref": "#/$defs/nullable_counter"},
+        "exhausted": {"$ref": "#/$defs/nullable_bool"},
+        "silenced": {"$ref": "#/$defs/nullable_bool"},
+        "dormant": {"$ref": "#/$defs/nullable_bool"},
+        "charges": {"$ref": "#/$defs/nullable_counter"}
+      }
+    },
+    "effect": {
+      "type": "object", "additionalProperties": false,
+      "required": ["card_id", "source_entity_id", "text", "counters"],
+      "properties": {
+        "card_id": {"anyOf": [{"$ref": "#/$defs/card_id"}, {"type": "null"}]},
+        "source_entity_id": {"$ref": "#/$defs/nullable_entity_id"},
+        "definition_source": {"enum": ["static", "dynamic"]},
+        "text": {"type": ["string", "null"], "maxLength": 4096},
+        "counters": {"$ref": "#/$defs/counters"}
+      }
+    },
+    "entity": {
+      "type": "object", "additionalProperties": false,
+      "dependentRequired": {"definition_source": ["effective_name", "effective_classes", "effective_tribes", "effective_text"]},
+      "required": ["entity_id", "card_id", "card_type", "controller", "visibility", "zone", "position",
+        "attributes", "keywords", "effects", "counters"],
+      "properties": {
+        "entity_id": {"$ref": "#/$defs/entity_id"},
+        "card_id": {"$ref": "#/$defs/card_id"},
+        "card_type": {"$ref": "#/$defs/card_type"},
+        "controller": {"enum": ["self", "opponent"]},
+        "visibility": {"enum": ["self", "public"]},
+        "zone": {"enum": ["hero", "hero_power", "hand", "play", "weapon", "secret", "graveyard", "choice"]},
+        "position": {"type": ["integer", "null"], "minimum": 0, "maximum": 31},
+        "effective_text": {"type": ["string", "null"], "maxLength": 8192},
+        "effective_name": {"type": "string", "minLength": 1, "maxLength": 256},
+        "effective_classes": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true, "minItems": 1, "maxItems": 16},
+        "effective_tribes": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true, "maxItems": 16},
+        "definition_source": {"enum": ["static", "dynamic"]},
+        "attributes": {"$ref": "#/$defs/attributes"},
+        "keywords": {
+          "anyOf": [
+            {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true, "maxItems": 64},
+            {"type": "null"}
+          ]
+        },
+        "effects": {
+          "anyOf": [
+            {"type": "array", "items": {"$ref": "#/$defs/effect"}, "maxItems": 64},
+            {"type": "null"}
+          ]
+        },
+        "counters": {"$ref": "#/$defs/counters"}
+      },
+      "allOf": [
+        {"if": {"required": ["definition_source"]}, "then": {"properties": {"effective_text": {"type": "string", "maxLength": 8192}}}},
+        {
+          "if": {"properties": {"controller": {"const": "opponent"}}, "required": ["controller"]},
+          "then": {"properties": {
+            "visibility": {"const": "public"},
+            "zone": {"enum": ["hero", "hero_power", "play", "weapon", "graveyard"]}
+          }}
+        }
+      ]
+    },
+    "resources": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mana_available", "mana_max", "mana_used", "temporary_mana", "overload_locked",
+        "overload_next_turn", "counters"],
+      "properties": {
+        "mana_available": {"$ref": "#/$defs/nullable_counter"},
+        "mana_max": {"$ref": "#/$defs/nullable_counter"},
+        "mana_used": {"$ref": "#/$defs/nullable_counter"},
+        "temporary_mana": {"$ref": "#/$defs/nullable_counter"},
+        "overload_locked": {"$ref": "#/$defs/nullable_counter"},
+        "overload_next_turn": {"$ref": "#/$defs/nullable_counter"},
+        "counters": {"$ref": "#/$defs/counters"}
+      }
+    },
+    "deck_entry": {
+      "type": "object", "additionalProperties": false, "required": ["card_id", "count"],
+      "properties": {"card_id": {"$ref": "#/$defs/card_id"}, "count": {"type": "integer", "minimum": 1, "maximum": 100}}
+    },
+    "self_player": {
+      "type": "object", "additionalProperties": false,
+      "required": ["hero_entity_id", "hero_power_entity_ids", "weapon_entity_id", "board_entity_ids",
+        "hand_entity_ids", "secret_entity_ids", "graveyard_entity_ids", "resources", "deck_count",
+        "initial_deck", "max_board_slots", "max_hand_slots", "fatigue", "counters"],
+      "properties": {
+        "hero_entity_id": {"$ref": "#/$defs/entity_id"},
+        "hero_power_entity_ids": {"$ref": "#/$defs/entity_ids"},
+        "weapon_entity_id": {"$ref": "#/$defs/nullable_entity_id"},
+        "board_entity_ids": {"$ref": "#/$defs/entity_ids"},
+        "hand_entity_ids": {"$ref": "#/$defs/entity_ids"},
+        "secret_entity_ids": {"$ref": "#/$defs/entity_ids"},
+        "graveyard_entity_ids": {"anyOf": [{"$ref": "#/$defs/entity_ids"}, {"type": "null"}]},
+        "resources": {"$ref": "#/$defs/resources"},
+        "deck_count": {"$ref": "#/$defs/nullable_counter"},
+        "initial_deck": {
+          "anyOf": [
+            {"type": "array", "items": {"$ref": "#/$defs/deck_entry"}, "maxItems": 100},
+            {"type": "null"}
+          ]
+        },
+        "max_board_slots": {"type": "integer", "minimum": 1, "maximum": 32},
+        "max_hand_slots": {"type": "integer", "minimum": 1, "maximum": 32},
+        "fatigue": {"$ref": "#/$defs/nullable_counter"},
+        "counters": {"$ref": "#/$defs/counters"}
+      }
+    },
+    "opponent_player": {
+      "type": "object", "additionalProperties": false,
+      "required": ["hero_entity_id", "hero_power_entity_ids", "weapon_entity_id", "board_entity_ids",
+        "graveyard_entity_ids", "resources", "hand_count", "deck_count", "secret_count", "fatigue", "counters"],
+      "properties": {
+        "hero_entity_id": {"$ref": "#/$defs/entity_id"},
+        "hero_power_entity_ids": {"$ref": "#/$defs/entity_ids"},
+        "weapon_entity_id": {"$ref": "#/$defs/nullable_entity_id"},
+        "board_entity_ids": {"$ref": "#/$defs/entity_ids"},
+        "graveyard_entity_ids": {"anyOf": [{"$ref": "#/$defs/entity_ids"}, {"type": "null"}]},
+        "resources": {"$ref": "#/$defs/resources"},
+        "hand_count": {"$ref": "#/$defs/nullable_counter"},
+        "deck_count": {"$ref": "#/$defs/nullable_counter"},
+        "secret_count": {"$ref": "#/$defs/nullable_counter"},
+        "fatigue": {"$ref": "#/$defs/nullable_counter"},
+        "counters": {"$ref": "#/$defs/counters"}
+      }
+    },
+    "choice": {
+      "type": "object", "additionalProperties": false,
+      "required": ["choice_id", "kind", "source_entity_id", "min_selections", "max_selections", "candidate_entity_ids"],
+      "properties": {
+        "choice_id": {"$ref": "#/$defs/counter"},
+        "kind": {"enum": ["mulligan", "general_single"]},
+        "source_entity_id": {"$ref": "#/$defs/nullable_entity_id"},
+        "min_selections": {"type": "integer", "minimum": 0, "maximum": 32},
+        "max_selections": {"type": "integer", "minimum": 1, "maximum": 32},
+        "candidate_entity_ids": {"$ref": "#/$defs/entity_ids"},
+        "mulligan_replace_entity_ids": {"$ref": "#/$defs/entity_ids"}
+      }
+    },
+    "observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["observation_id", "observed_at_ms", "state_hash", "turn", "phase", "active_side",
+        "remaining_time_ms", "self", "opponent", "entities", "choice"],
+      "properties": {
+        "observation_id": {"$ref": "#/$defs/id"},
+        "observed_at_ms": {"$ref": "#/$defs/timestamp_ms"},
+        "state_hash": {"$ref": "#/$defs/hash"},
+        "turn": {"$ref": "#/$defs/counter"},
+        "phase": {"enum": ["mulligan", "main_action", "choice", "opponent_turn", "terminal"]},
+        "active_side": {"enum": ["self", "opponent", null]},
+        "remaining_time_ms": {"$ref": "#/$defs/nullable_counter"},
+        "self": {"$ref": "#/$defs/self_player"},
+        "opponent": {"$ref": "#/$defs/opponent_player"},
+        "entities": {"type": "array", "items": {"$ref": "#/$defs/entity"}, "maxItems": 256},
+        "choice": {"anyOf": [{"$ref": "#/$defs/choice"}, {"type": "null"}]}
+      }
+    },
+    "card_definition": {
+      "type": "object", "additionalProperties": false,
+      "required": ["card_id", "name", "text", "card_type", "classes", "tribes", "base_cost",
+        "base_attack", "base_health", "base_durability", "keywords"],
+      "properties": {
+        "card_id": {"$ref": "#/$defs/card_id"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 256},
+        "text": {"type": "string", "maxLength": 8192},
+        "card_type": {"$ref": "#/$defs/card_type"},
+        "classes": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true, "maxItems": 16},
+        "tribes": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true, "maxItems": 16},
+        "base_cost": {"$ref": "#/$defs/nullable_counter"},
+        "base_attack": {"$ref": "#/$defs/nullable_counter"},
+        "base_health": {"$ref": "#/$defs/nullable_counter"},
+        "base_durability": {"$ref": "#/$defs/nullable_counter"},
+        "keywords": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true, "maxItems": 64}
+      }
+    },
+    "catalog": {
+      "type": "object", "additionalProperties": false, "required": ["version", "locale", "cards"],
+      "properties": {
+        "version": {"$ref": "#/$defs/id"},
+        "locale": {"type": "string", "pattern": "^[a-z]{2}[A-Z]{2}$"},
+        "cards": {"type": "array", "items": {"$ref": "#/$defs/card_definition"}, "maxItems": 512}
+      }
+    },
+    "placement": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["mode"],
+          "properties": {"mode": {"const": "rightmost"}, "side": {"enum": ["self", "opponent"]}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["mode", "entity_id"],
+          "properties": {"mode": {"const": "before_entity"}, "entity_id": {"$ref": "#/$defs/entity_id"},
+            "side": {"enum": ["self", "opponent"]}}
+        }
+      ]
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "choice_id", "replace_entity_ids"],
+          "properties": {"kind": {"const": "mulligan"}, "choice_id": {"$ref": "#/$defs/counter"},
+            "replace_entity_ids": {"$ref": "#/$defs/entity_ids"}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "source_entity_id", "placement"],
+          "properties": {"kind": {"enum": ["play_minion", "play_location"]}, "source_entity_id": {"$ref": "#/$defs/entity_id"},
+            "placement": {"$ref": "#/$defs/placement"}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "source_entity_id"],
+          "properties": {"kind": {"const": "play_weapon"}, "source_entity_id": {"$ref": "#/$defs/entity_id"}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "source_entity_id", "target_entity_id"],
+          "properties": {"kind": {"const": "attack"}, "source_entity_id": {"$ref": "#/$defs/entity_id"},
+            "target_entity_id": {"$ref": "#/$defs/entity_id"}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "source_entity_id", "target_entity_id"],
+          "properties": {"kind": {"enum": ["cast_spell", "hero_power", "activate_location"]}, "source_entity_id": {"$ref": "#/$defs/entity_id"},
+            "target_entity_id": {"$ref": "#/$defs/nullable_entity_id"}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "choice_id", "entity_ids"],
+          "properties": {"kind": {"const": "choose"}, "choice_id": {"$ref": "#/$defs/counter"},
+            "entity_ids": {"type": "array", "items": {"$ref": "#/$defs/entity_id"}, "minItems": 1, "maxItems": 1, "uniqueItems": true}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind"],
+          "properties": {"kind": {"const": "end_turn"}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind"],
+          "properties": {"kind": {"const": "concede"}}
+        }
+      ]
+    },
+    "capabilities": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action_kinds", "placement_modes", "mulligan_modes", "choice_kinds", "attack_sources",
+        "sequence_supported", "targeted_minion_supported"],
+      "properties": {
+        "action_kinds": {"type": "array", "items": {"$ref": "#/$defs/action_kind"}, "uniqueItems": true, "maxItems": 11},
+        "placement_modes": {"type": "array", "items": {"enum": ["rightmost", "before_entity"]}, "uniqueItems": true, "maxItems": 2},
+        "placement_sides": {"type": "array", "items": {"enum": ["self", "opponent"]}, "uniqueItems": true, "minItems": 1, "maxItems": 2},
+        "mulligan_modes": {"type": "array", "items": {"enum": ["keep_all", "replace_subset"]}, "uniqueItems": true, "maxItems": 2},
+        "choice_kinds": {"type": "array", "items": {"const": "general_single"}, "uniqueItems": true, "maxItems": 1},
+        "attack_sources": {"type": "array", "items": {"enum": ["minion", "hero"]}, "uniqueItems": true, "maxItems": 2},
+        "sequence_supported": {"type": "boolean"},
+        "targeted_minion_supported": {"const": false}
+      }
+    },
+    "history_event": {
+      "type": "object", "additionalProperties": false,
+      "required": ["seq", "turn", "observed_at_ms", "observation_id", "kind", "actor",
+        "entity_ids", "card_ids", "action", "changes"],
+      "properties": {
+        "seq": {"$ref": "#/$defs/sequence"},
+        "turn": {"$ref": "#/$defs/counter"},
+        "observed_at_ms": {"$ref": "#/$defs/timestamp_ms"},
+        "observation_id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["action_effect", "public_change", "entity_revealed", "choice_opened", "turn_started", "controller_resumed"]},
+        "actor": {"enum": ["self", "opponent", "system", null]},
+        "entity_ids": {"$ref": "#/$defs/entity_ids"},
+        "card_ids": {"type": "array", "items": {"$ref": "#/$defs/card_id"}, "uniqueItems": true, "maxItems": 32},
+        "action": {"anyOf": [{"$ref": "#/$defs/action"}, {"type": "null"}]},
+        "changes": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["entity_id", "field", "before", "after"],
+            "properties": {
+              "entity_id": {"$ref": "#/$defs/nullable_entity_id"},
+              "field": {"$ref": "#/$defs/token"},
+              "before": {"type": ["integer", "boolean", "string", "null"], "maxLength": 256},
+              "after": {"type": ["integer", "boolean", "string", "null"], "maxLength": 256}
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "object", "additionalProperties": false, "required": ["from_seq", "to_seq", "events"],
+      "properties": {
+        "from_seq": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "to_seq": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "events": {"type": "array", "items": {"$ref": "#/$defs/history_event"}, "maxItems": 256}
+      }
+    },
+    "step": {
+      "type": "object", "additionalProperties": false, "required": ["step_id", "action"],
+      "properties": {"step_id": {"$ref": "#/$defs/id"}, "action": {"$ref": "#/$defs/action"}}
+    },
+    "step_result": {
+      "type": "object", "additionalProperties": false,
+      "required": ["step_id", "action", "outcome", "code", "before_observation_id", "after_observation_id"],
+      "properties": {
+        "step_id": {"$ref": "#/$defs/id"}, "action": {"$ref": "#/$defs/action"},
+        "outcome": {"enum": ["not_dispatched", "effect_confirmed", "commit_confirmed", "effect_unknown",
+          "cleanup_unconfirmed", "skipped"]},
+        "code": {"$ref": "#/$defs/code"},
+        "before_observation_id": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+        "after_observation_id": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}
+      }
+    },
+    "execution_report": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "message_type", "event_id", "session_id", "match_id", "request_id",
+        "decision_id", "status", "code", "step_results", "last_observation", "history"],
+      "properties": {
+        "schema_version": {"const": "1.0"}, "message_type": {"const": "execution_report"},
+        "event_id": {"$ref": "#/$defs/id"}, "session_id": {"$ref": "#/$defs/id"}, "match_id": {"$ref": "#/$defs/id"},
+        "request_id": {"$ref": "#/$defs/id"}, "decision_id": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+        "status": {"enum": ["completed", "interrupted", "rejected", "stopped"]},
+        "code": {"$ref": "#/$defs/code"},
+        "step_results": {"type": "array", "items": {"$ref": "#/$defs/step_result"}, "maxItems": 8},
+        "last_observation": {"anyOf": [{"$ref": "#/$defs/observation"}, {"type": "null"}]},
+        "history": {"$ref": "#/$defs/history"}
+      }
+    },
+    "decision_request": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "message_type", "request_id", "session_id", "match_id", "decision_seq",
+        "mode", "client_build", "decision_budget_ms", "limits", "capabilities", "observation",
+        "card_catalog", "action_candidates", "history", "previous_execution", "model_state"],
+      "properties": {
+        "schema_version": {"const": "1.0"}, "message_type": {"const": "decision_request"},
+        "request_id": {"$ref": "#/$defs/id"}, "session_id": {"$ref": "#/$defs/id"}, "match_id": {"$ref": "#/$defs/id"},
+        "decision_seq": {"$ref": "#/$defs/sequence"},
+        "mode": {"enum": ["normal_practice", "expert_practice"]}, "client_build": {"$ref": "#/$defs/id"},
+        "decision_budget_ms": {"type": "integer", "minimum": 100, "maximum": 60000},
+        "limits": {
+          "type": "object", "additionalProperties": false,
+          "required": ["max_actions", "plan_budget_ms", "max_wait_ms"],
+          "properties": {
+            "max_actions": {"type": "integer", "minimum": 1, "maximum": 8},
+            "plan_budget_ms": {"type": "integer", "minimum": 1, "maximum": 60000},
+            "max_wait_ms": {"type": "integer", "minimum": 50, "maximum": 1000}
+          }
+        },
+        "capabilities": {"$ref": "#/$defs/capabilities"},
+        "observation": {
+          "allOf": [
+            {"$ref": "#/$defs/observation"},
+            {"properties": {"phase": {"enum": ["mulligan", "main_action", "choice"]}}}
+          ]
+        },
+        "card_catalog": {"$ref": "#/$defs/catalog"},
+        "action_candidates": {"type": "array", "items": {"$ref": "#/$defs/action"}, "uniqueItems": true, "minItems": 1, "maxItems": 2048},
+        "history": {"$ref": "#/$defs/history"},
+        "previous_execution": {"anyOf": [{"$ref": "#/$defs/execution_report"}, {"type": "null"}]},
+        "model_state": {"type": ["string", "null"], "maxLength": 8192}
+      }
+    },
+    "decision_response": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "message_type", "request_id", "observation_id", "decision_id",
+        "status", "execution_mode", "actions", "wait_ms", "reason", "model_state"],
+      "properties": {
+        "schema_version": {"const": "1.0"}, "message_type": {"const": "decision_response"},
+        "request_id": {"$ref": "#/$defs/id"}, "observation_id": {"$ref": "#/$defs/id"}, "decision_id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["act", "wait", "stop"]},
+        "execution_mode": {"enum": ["single", "validated_sequence"]},
+        "actions": {"type": "array", "items": {"$ref": "#/$defs/step"}, "maxItems": 8},
+        "wait_ms": {"type": "integer", "minimum": 0, "maximum": 1000},
+        "reason": {"type": ["string", "null"], "maxLength": 1024},
+        "model_state": {"type": ["string", "null"], "maxLength": 8192}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "act"}}},
+          "then": {"properties": {"actions": {"minItems": 1}, "wait_ms": {"const": 0}}},
+          "else": {"properties": {"actions": {"maxItems": 0}}}
+        },
+        {
+          "if": {"properties": {"execution_mode": {"const": "single"}}},
+          "then": {"properties": {"actions": {"maxItems": 1}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "wait"}}},
+          "then": {"properties": {"wait_ms": {"minimum": 50}}},
+          "else": {"properties": {"wait_ms": {"const": 0}}}
+        }
+      ]
+    },
+    "match_end": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "message_type", "event_id", "session_id", "match_id", "terminated",
+        "truncated", "outcome", "reason", "last_decision_id", "last_observation", "history"],
+      "properties": {
+        "schema_version": {"const": "1.0"}, "message_type": {"const": "match_end"},
+        "event_id": {"$ref": "#/$defs/id"}, "session_id": {"$ref": "#/$defs/id"}, "match_id": {"$ref": "#/$defs/id"},
+        "terminated": {"type": "boolean"}, "truncated": {"type": "boolean"},
+        "outcome": {"enum": ["win", "loss", "draw", null]},
+        "reason": {"enum": ["natural", "user_abandoned", "client_exited", "connection_lost", "controller_error"]},
+        "last_decision_id": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+        "last_observation": {"anyOf": [{"$ref": "#/$defs/observation"}, {"type": "null"}]},
+        "history": {"$ref": "#/$defs/history"}
+      },
+      "oneOf": [
+        {"properties": {"terminated": {"const": true}, "truncated": {"const": false},
+          "outcome": {"enum": ["win", "loss", "draw"]}, "reason": {"const": "natural"}}},
+        {"properties": {"terminated": {"const": false}, "truncated": {"const": true}, "outcome": {"type": "null"},
+          "reason": {"enum": ["user_abandoned", "client_exited", "connection_lost", "controller_error"]}}}
+      ]
+    },
+    "ack": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "message_type", "event_id", "status"],
+      "properties": {
+        "schema_version": {"const": "1.0"}, "message_type": {"const": "ack"},
+        "event_id": {"$ref": "#/$defs/id"}, "status": {"enum": ["accepted", "duplicate"]}
+      }
+    },
+    "api_error": {
+      "type": "object", "additionalProperties": false, "required": ["schema_version", "message_type", "request_id", "code", "message"],
+      "properties": {
+        "schema_version": {"const": "1.0"}, "message_type": {"const": "error"},
+        "request_id": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+        "code": {"$ref": "#/$defs/code"}, "message": {"type": "string", "maxLength": 512}
+      }
+    }
+  }
+}

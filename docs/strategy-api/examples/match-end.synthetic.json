@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "message_type": "match_end",
+  "event_id": "synthetic-end-1",
+  "session_id": "synthetic-session-A",
+  "match_id": "synthetic-match-A",
+  "terminated": true,
+  "truncated": false,
+  "outcome": "loss",
+  "reason": "natural",
+  "last_decision_id": "synthetic-decision-sequence",
+  "last_observation": null,
+  "history": {"from_seq": 0, "to_seq": 0, "events": []}
+}

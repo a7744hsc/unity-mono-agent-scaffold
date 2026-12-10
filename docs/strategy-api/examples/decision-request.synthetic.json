@@ -1,0 +1,187 @@
+{
+  "schema_version": "1.0",
+  "message_type": "decision_request",
+  "request_id": "synthetic-request-42",
+  "session_id": "synthetic-session-A",
+  "match_id": "synthetic-match-A",
+  "decision_seq": 42,
+  "mode": "normal_practice",
+  "client_build": "synthetic-build",
+  "decision_budget_ms": 10000,
+  "limits": {"max_actions": 8, "plan_budget_ms": 30000, "max_wait_ms": 1000},
+  "capabilities": {
+    "action_kinds": ["mulligan", "play_minion", "attack", "cast_spell", "hero_power", "choose", "end_turn"],
+    "placement_modes": ["rightmost"],
+    "mulligan_modes": ["keep_all"],
+    "choice_kinds": ["general_single"],
+    "attack_sources": ["minion"],
+    "sequence_supported": true,
+    "targeted_minion_supported": false
+  },
+  "observation": {
+    "observation_id": "synthetic-observation-42",
+    "observed_at_ms": 100000,
+    "state_hash": "a45eace8a80ef3d3f68bade57f4366da1783e15792cde1b2d7825ee36adaabf2",
+    "turn": 7,
+    "phase": "main_action",
+    "active_side": "self",
+    "remaining_time_ms": null,
+    "self": {
+      "hero_entity_id": 1,
+      "hero_power_entity_ids": [11],
+      "weapon_entity_id": null,
+      "board_entity_ids": [31],
+      "hand_entity_ids": [42],
+      "secret_entity_ids": [],
+      "graveyard_entity_ids": [],
+      "resources": {
+        "mana_available": 4, "mana_max": 4, "mana_used": 0, "temporary_mana": 0,
+        "overload_locked": 0, "overload_next_turn": 0, "counters": {}
+      },
+      "deck_count": 24,
+      "initial_deck": null,
+      "max_board_slots": 7,
+      "max_hand_slots": 10,
+      "fatigue": 0,
+      "counters": {"cards_played_this_turn": 0}
+    },
+    "opponent": {
+      "hero_entity_id": 2,
+      "hero_power_entity_ids": [12],
+      "weapon_entity_id": null,
+      "board_entity_ids": [],
+      "graveyard_entity_ids": [],
+      "resources": {
+        "mana_available": 0, "mana_max": 3, "mana_used": 3, "temporary_mana": 0,
+        "overload_locked": 0, "overload_next_turn": 0, "counters": {}
+      },
+      "hand_count": 4,
+      "deck_count": 25,
+      "secret_count": 0,
+      "fatigue": 0,
+      "counters": {}
+    },
+    "entities": [
+      {
+        "entity_id": 1, "card_id": "SYN_HERO_SELF", "card_type": "hero",
+        "controller": "self", "visibility": "public", "zone": "hero", "position": null,
+        "attributes": {
+          "attack": 0, "health": 28, "max_health": 30, "armor": 0, "cost": null,
+          "cost_currency": null, "durability": null, "attacks_remaining": 0, "exhausted": false,
+          "silenced": false, "dormant": false, "charges": null
+        },
+        "keywords": [], "effects": [], "counters": {}
+      },
+      {
+        "entity_id": 2, "card_id": "SYN_HERO_OPPONENT", "card_type": "hero",
+        "controller": "opponent", "visibility": "public", "zone": "hero", "position": null,
+        "attributes": {
+          "attack": 0, "health": 26, "max_health": 30, "armor": 0, "cost": null,
+          "cost_currency": null, "durability": null, "attacks_remaining": 0, "exhausted": false,
+          "silenced": false, "dormant": false, "charges": null
+        },
+        "keywords": [], "effects": [], "counters": {}
+      },
+      {
+        "entity_id": 11, "card_id": "SYN_POWER_SELF", "card_type": "hero_power",
+        "controller": "self", "visibility": "public", "zone": "hero_power", "position": null,
+        "attributes": {
+          "attack": null, "health": null, "max_health": null, "armor": null, "cost": 2,
+          "cost_currency": "mana", "durability": null, "attacks_remaining": null, "exhausted": false,
+          "silenced": null, "dormant": null, "charges": null
+        },
+        "keywords": [], "effects": [], "counters": {"uses_this_turn": 0}
+      },
+      {
+        "entity_id": 12, "card_id": "SYN_POWER_OPPONENT", "card_type": "hero_power",
+        "controller": "opponent", "visibility": "public", "zone": "hero_power", "position": null,
+        "attributes": {
+          "attack": null, "health": null, "max_health": null, "armor": null, "cost": 2,
+          "cost_currency": "mana", "durability": null, "attacks_remaining": null, "exhausted": true,
+          "silenced": null, "dormant": null, "charges": null
+        },
+        "keywords": [], "effects": [], "counters": {}
+      },
+      {
+        "entity_id": 31, "card_id": "SYN_READY_MINION", "card_type": "minion",
+        "controller": "self", "visibility": "public", "zone": "play", "position": 0,
+        "attributes": {
+          "attack": 3, "health": 2, "max_health": 2, "armor": null, "cost": null,
+          "cost_currency": null, "durability": null, "attacks_remaining": 1, "exhausted": false,
+          "silenced": false, "dormant": false, "charges": null
+        },
+        "keywords": [], "effects": [], "counters": {}
+      },
+      {
+        "entity_id": 42, "card_id": "SYN_HAND_MINION", "card_type": "minion",
+        "controller": "self", "visibility": "self", "zone": "hand", "position": 0,
+        "attributes": {
+          "attack": 2, "health": 3, "max_health": 3, "armor": null, "cost": 2,
+          "cost_currency": "mana", "durability": null, "attacks_remaining": null, "exhausted": null,
+          "silenced": false, "dormant": false, "charges": null
+        },
+        "keywords": [], "effects": [], "counters": {}
+      }
+    ],
+    "choice": null
+  },
+  "card_catalog": {
+    "version": "synthetic-catalog-v1",
+    "locale": "enUS",
+    "cards": [
+      {
+        "card_id": "SYN_HERO_SELF", "name": "Synthetic friendly hero", "text": "",
+        "card_type": "hero", "classes": ["mage"], "tribes": [],
+        "base_cost": null, "base_attack": 0, "base_health": 30, "base_durability": null, "keywords": []
+      },
+      {
+        "card_id": "SYN_HERO_OPPONENT", "name": "Synthetic opposing hero", "text": "",
+        "card_type": "hero", "classes": ["warrior"], "tribes": [],
+        "base_cost": null, "base_attack": 0, "base_health": 30, "base_durability": null, "keywords": []
+      },
+      {
+        "card_id": "SYN_POWER_SELF", "name": "Synthetic friendly power",
+        "text": "Synthetic test power: deal 1 damage to a chosen public target.",
+        "card_type": "hero_power", "classes": ["mage"], "tribes": [],
+        "base_cost": 2, "base_attack": null, "base_health": null, "base_durability": null, "keywords": []
+      },
+      {
+        "card_id": "SYN_POWER_OPPONENT", "name": "Synthetic opposing power",
+        "text": "Synthetic test power: gain 2 armor.",
+        "card_type": "hero_power", "classes": ["warrior"], "tribes": [],
+        "base_cost": 2, "base_attack": null, "base_health": null, "base_durability": null, "keywords": []
+      },
+      {
+        "card_id": "SYN_READY_MINION", "name": "Synthetic ready minion", "text": "",
+        "card_type": "minion", "classes": ["neutral"], "tribes": [],
+        "base_cost": 2, "base_attack": 3, "base_health": 2, "base_durability": null, "keywords": []
+      },
+      {
+        "card_id": "SYN_HAND_MINION", "name": "Synthetic hand minion", "text": "",
+        "card_type": "minion", "classes": ["neutral"], "tribes": [],
+        "base_cost": 2, "base_attack": 2, "base_health": 3, "base_durability": null, "keywords": []
+      }
+    ]
+  },
+  "action_candidates": [
+    {"kind": "play_minion", "source_entity_id": 42, "placement": {"mode": "rightmost"}},
+    {"kind": "attack", "source_entity_id": 31, "target_entity_id": 2},
+    {"kind": "hero_power", "source_entity_id": 11, "target_entity_id": 1},
+    {"kind": "hero_power", "source_entity_id": 11, "target_entity_id": 2},
+    {"kind": "hero_power", "source_entity_id": 11, "target_entity_id": 31},
+    {"kind": "end_turn"}
+  ],
+  "history": {
+    "from_seq": 1,
+    "to_seq": 1,
+    "events": [
+      {
+        "seq": 1, "turn": 7, "observed_at_ms": 99900, "observation_id": "synthetic-observation-41",
+        "kind": "turn_started", "actor": "self", "entity_ids": [], "card_ids": [], "action": null,
+        "changes": [{"entity_id": null, "field": "turn", "before": 6, "after": 7}]
+      }
+    ]
+  },
+  "previous_execution": null,
+  "model_state": null
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "message_type": "decision_response",
+  "request_id": "synthetic-request-42",
+  "observation_id": "synthetic-observation-42",
+  "decision_id": "synthetic-decision-sequence",
+  "status": "act",
+  "execution_mode": "validated_sequence",
+  "actions": [
+    {
+      "step_id": "synthetic-step-1",
+      "action": {"kind": "play_minion", "source_entity_id": 42, "placement": {"mode": "rightmost"}}
+    },
+    {
+      "step_id": "synthetic-step-2",
+      "action": {"kind": "attack", "source_entity_id": 31, "target_entity_id": 2}
+    },
+    {
+      "step_id": "synthetic-step-3",
+      "action": {"kind": "end_turn"}
+    }
+  ],
+  "wait_ms": 0,
+  "reason": "Synthetic sequence; revalidate after each step.",
+  "model_state": "synthetic-opaque-state"
+}

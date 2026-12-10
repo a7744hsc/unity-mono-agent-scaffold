@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "message_type": "decision_response",
+  "request_id": "synthetic-request-42",
+  "observation_id": "synthetic-observation-42",
+  "decision_id": "synthetic-decision-single",
+  "status": "act",
+  "execution_mode": "single",
+  "actions": [
+    {
+      "step_id": "synthetic-step-1",
+      "action": {"kind": "attack", "source_entity_id": 31, "target_entity_id": 2}
+    }
+  ],
+  "wait_ms": 0,
+  "reason": null,
+  "model_state": null
+}

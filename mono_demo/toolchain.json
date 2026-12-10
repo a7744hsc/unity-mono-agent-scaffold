@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "repository": "https://github.com/Unity-Technologies/mono",
+  "commit": "dc7ab1aa0dd66ca15d4ffc9776e058993d53dee5",
+  "license": "MIT for the selected runtime/example files; preserve upstream LICENSE",
+  "local_root": "local/mono-demo",
+  "frida": "17.24.3",
+  "dotnet_sdk_compiler_only": "10.0.403",
+  "sources": {
+    "LICENSE": "9251a04cf166a4d3bb91fa9b6c911927593856b8",
+    "samples/embed/test-invoke.c": "42df4003cfd663cb24eb45e3e5aa9e80d20eaafd",
+    "samples/embed/invoke.cs": "19e2775d3a5cc86d6e0111a1a5512e9bddd3d60a",
+    "mono/mini/jit.h": "02639c95122de060e16bebf8fa6a75d3547e1923",
+    "mono/metadata/boehm-gc.c": "4a012db87fc7f5de3e52fa009ffbba32f6d2e5df",
+    "mono/metadata/gc-internals.h": "a00422502f334032808b6a8c2a94281b9a1654db",
+    "mono/metadata/appdomain.h": "e76ab2c0adfbb1d17a2b532976a05dc7e1a1fa87",
+    "mono/metadata/assembly.h": "c132af73b79b6674e27ea89e9daeba6ebfdcc814",
+    "mono/metadata/attrdefs.h": "504c6c65fc6d2e87acbe6842fb89e4cb48875f0a",
+    "mono/metadata/blob.h": "7405d54466499d38bfcaaa44061a2ff23d15f666",
+    "mono/metadata/class.h": "01b0274ff85d0728acbfca025b0004ab86c1999d",
+    "mono/metadata/debug-helpers.h": "8ecdf8edc589f613fd149c3d55a804794429f8f5",
+    "mono/metadata/environment.h": "1fb5a57b31ecb54c196b7e8ede18eaab577be227",
+    "mono/metadata/image.h": "4ef0f5a341bd0eb7e857d615e663e12f9d44c1e3",
+    "mono/metadata/loader.h": "42c89288fcc6ea9c3e24989495fa5bf54d09b53e",
+    "mono/metadata/metadata.h": "9707734007ec69f5d500401c86bed63c79a0d62d",
+    "mono/metadata/mono-config.h": "91cdccd38e39d1b0a74151ac20df2d4666deed55",
+    "mono/metadata/object-forward.h": "010dc8b0f76e481117e8d7167c0bde1b552c552c",
+    "mono/metadata/object.h": "377e3fcd7e18957c3637bdb8ca3773440424168b",
+    "mono/metadata/reflection.h": "92510eaad83e96629ecc8a998dce222dbd2b3343",
+    "mono/metadata/row-indexes.h": "b0f5dc072d681d56a96cd179c811954a1358d3a3",
+    "mono/metadata/threads.h": "593d4b275b65441ca66f697e5cad3a86e7e7c129",
+    "mono/metadata/tokentype.h": "a1c58944d7404369baf5dea9daaf75f0fa4e519f",
+    "mono/utils/mono-error.h": "69bfb8a47346f4a9995f8630c00e6f0aaac09b22",
+    "mono/utils/mono-forward.h": "784f6e080921ac3ca38ed98cc40e0e5c818c7a73",
+    "mono/utils/mono-publib.h": "37497f6a70ce5b5393c69ad1fe14fb80d6da4fb5"
+  },
+  "unity_mono_runtime": {
+    "env_vars": {
+      "runtime": "MONO_RUNTIME_DYLIB_PATH",
+      "corlib": "MONO_CORLIB_DLL_PATH",
+      "native_support": "MONO_NATIVE_DYLIB_PATH",
+      "bundle_hint": "UNITY_MONO_BUNDLE_PATH"
+    },
+    "note": "Resolves standard Unity Mono embedding libraries (libmonobdwgc-2.0.dylib, libmono-native.dylib, mscorlib.dll) from env vars, Unity Editor, or a local Unity Mono .app bundle."
+  }
+}

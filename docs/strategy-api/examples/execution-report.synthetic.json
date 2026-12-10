@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "message_type": "execution_report",
+  "event_id": "synthetic-report-42",
+  "session_id": "synthetic-session-A",
+  "match_id": "synthetic-match-A",
+  "request_id": "synthetic-request-42",
+  "decision_id": "synthetic-decision-sequence",
+  "status": "interrupted",
+  "code": "ACTION_NO_LONGER_LEGAL",
+  "step_results": [
+    {
+      "step_id": "synthetic-step-1",
+      "action": {"kind": "play_minion", "source_entity_id": 42, "placement": {"mode": "rightmost"}},
+      "outcome": "effect_confirmed",
+      "code": "OK",
+      "before_observation_id": "synthetic-observation-42",
+      "after_observation_id": "synthetic-observation-43"
+    },
+    {
+      "step_id": "synthetic-step-2",
+      "action": {"kind": "attack", "source_entity_id": 31, "target_entity_id": 2},
+      "outcome": "not_dispatched",
+      "code": "ACTION_NO_LONGER_LEGAL",
+      "before_observation_id": "synthetic-observation-43",
+      "after_observation_id": null
+    },
+    {
+      "step_id": "synthetic-step-3",
+      "action": {"kind": "end_turn"},
+      "outcome": "skipped",
+      "code": "DEPENDENCY_NOT_CONFIRMED",
+      "before_observation_id": null,
+      "after_observation_id": null
+    }
+  ],
+  "last_observation": null,
+  "history": {
+    "from_seq": 2,
+    "to_seq": 2,
+    "events": [
+      {
+        "seq": 2, "turn": 7, "observed_at_ms": 101000, "observation_id": "synthetic-observation-43",
+        "kind": "action_effect", "actor": "self", "entity_ids": [42], "card_ids": ["SYN_HAND_MINION"],
+        "action": {"kind": "play_minion", "source_entity_id": 42, "placement": {"mode": "rightmost"}},
+        "changes": [{"entity_id": 42, "field": "zone", "before": "hand", "after": "play"}]
+      }
+    ]
+  }
+}

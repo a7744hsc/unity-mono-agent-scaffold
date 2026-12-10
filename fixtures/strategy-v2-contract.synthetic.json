@@ -1,0 +1,32 @@
+{
+  "synthetic": true,
+  "description": "Owned contract example; no real client observations or execution evidence.",
+  "quality": {
+    "state": "sufficient", "legal_actions": "complete", "adapter": "ready", "decision": "required", "gaps": []
+  },
+  "consistency": {
+    "method": "guarded", "status": "coherent",
+    "checks": {
+      "match": "verified", "connection": "verified", "phase": "verified",
+      "interaction": "verified", "state": "verified", "legal_actions": "verified"
+    },
+    "observation_refs": ["synthetic-before", "synthetic-after"]
+  },
+  "binding": {
+    "status": "confirmed", "observed_game_id": "synthetic-game", "match_id": "synthetic-match",
+    "controller_session_id": "synthetic-controller", "connection_generation": 1,
+    "start_execution_id": "synthetic-start", "unresolved_execution_ids": [],
+    "checks": {
+      "start": "verified", "identity": "verified", "mode": "verified", "opponent": "verified",
+      "connection": "verified", "prior_executions": "verified", "cleanup": "verified"
+    },
+    "evidence_refs": ["synthetic-binding-evidence"]
+  },
+  "receipt": {
+    "execution_id": "synthetic-execution", "match_id": "synthetic-match",
+    "controller_session_id": "synthetic-controller", "connection_generation": 1,
+    "decision_id": "synthetic-decision", "step_id": "synthetic-step", "revision": 0,
+    "facts": {"dispatch": "dispatched", "submission": "unknown", "effect": "unknown", "progress": "unknown"},
+    "evidence_refs": ["synthetic-dispatch"], "observation_refs": ["synthetic-before"]
+  }
+}

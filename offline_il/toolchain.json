@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "platform": "osx-arm64",
+  "sdk": {
+    "version": "10.0.403",
+    "runtime_version": "10.0.14",
+    "published": "2026-10-25",
+    "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.403/dotnet-sdk-10.0.403-osx-arm64.tar.gz",
+    "sha512": "5893c66b48ea3674c7da18501059d606e96f3672fabe4d5e41762e692c7c83df3ee0b2b9dc5a0786191da2dc413d7335158101c14c935ab217f31ac2529770f3",
+    "hash_source": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json"
+  },
+  "ilspycmd": {
+    "version": "11.2.0.10050",
+    "package": "ilspycmd.any",
+    "target_framework": "net10.0",
+    "url": "https://api.nuget.org/v3-flatcontainer/ilspycmd.any/11.2.0.10050/ilspycmd.any.11.2.0.10050.nupkg",
+    "sha512_base64": "7rxiv5KKD8ECxiV9fKACKzLKtUVljjMALtd7DZQ3zpkAS7/ZTf6J32Qh7CHwcgniio0pxl2Mg9pC/sYnXMrsRA==",
+    "hash_source": "https://api.nuget.org/v3/catalog0/data/2026.10.27.06.32.37/ilspycmd.any.11.2.0.10050.json",
+    "release": "https://github.com/icsharpcode/ILSpy/releases/tag/v11.2",
+    "source_commit": "c86190ef4e24f3137c13a9275316042842d2fada"
+  }
+}

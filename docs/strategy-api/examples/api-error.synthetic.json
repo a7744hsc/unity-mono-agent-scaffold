@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "message_type": "error",
+  "request_id": "synthetic-request-42",
+  "code": "REQUEST_ID_CONFLICT",
+  "message": "Synthetic example: the same request ID was used with a different payload."
+}

@@ -1,0 +1,376 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hearthstone compact model contract",
+  "description": "Policy Service to model, not the Game Service decision protocol. Optional policy extensions inject board_tactics, deck_tactics, deck_context, and match_plan_context under extra_info.",
+  "oneOf": [
+    { "$ref": "#/$defs/Input" },
+    { "$ref": "#/$defs/PickOutput" },
+    { "$ref": "#/$defs/PlanOutput" }
+  ],
+  "$defs": {
+    "EntityId": { "type": "integer", "minimum": 1 },
+    "EntityIds": { "type": "array", "items": { "$ref": "#/$defs/EntityId" } },
+    "CardRef": { "type": "string", "pattern": "^c[0-9]+$" },
+    "Strings": { "type": "array", "items": { "type": "string" } },
+    "Counter": { "type": "integer", "minimum": 0 },
+    "NullableInt": { "type": ["integer", "null"] },
+    "Counters": { "type": "object", "additionalProperties": { "$ref": "#/$defs/NullableInt" } },
+    "Input": {
+      "type": "object", "additionalProperties": false,
+      "required": ["context", "state", "entities", "cards", "history", "choice", "options", "quality"],
+      "properties": {
+        "context": { "$ref": "#/$defs/Context" },
+        "state": {
+          "type": "object", "additionalProperties": false,
+          "required": ["me", "opp"],
+          "properties": { "me": { "$ref": "#/$defs/Self" }, "opp": { "$ref": "#/$defs/Opponent" } }
+        },
+        "entities": {
+          "type": "object", "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+          "additionalProperties": { "$ref": "#/$defs/Entity" }
+        },
+        "cards": {
+          "type": "object", "propertyNames": { "$ref": "#/$defs/CardRef" },
+          "additionalProperties": { "$ref": "#/$defs/Card" }
+        },
+        "history": { "$ref": "#/$defs/History" },
+        "choice": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Choice" }] },
+        "options": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["index", "action"],
+            "properties": { "index": { "$ref": "#/$defs/OptionIndex" }, "action": { "$ref": "#/$defs/Action" } }
+          }
+        },
+        "quality": {
+          "type": "object", "additionalProperties": false, "required": ["status", "gaps"],
+          "properties": { "status": { "enum": ["complete", "partial"] }, "gaps": { "$ref": "#/$defs/Strings" } }
+        },
+        "extra_info": { "$ref": "#/$defs/ExtraInfo" }
+      }
+    },
+    "Context": {
+      "type": "object", "additionalProperties": false, "required": ["turn", "phase"],
+      "properties": {
+        "turn": { "$ref": "#/$defs/Counter" }, "phase": { "type": "string" },
+        "format": { "type": "string" }, "going_first": { "type": "boolean" }, "mode": { "const": "arena" }
+      }
+    },
+    "HeroClass": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "original": { "type": "string" }, "current": { "type": "string" } }
+    },
+    "CardCounts": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false, "required": ["card", "count"],
+        "properties": { "card": { "$ref": "#/$defs/CardRef" }, "count": { "type": "integer", "minimum": 1 } }
+      }
+    },
+    "Deck": {
+      "type": "object", "additionalProperties": false, "required": ["count", "fatigue", "tracking"],
+      "properties": {
+        "count": { "$ref": "#/$defs/Counter" }, "fatigue": { "$ref": "#/$defs/Counter" },
+        "tracking": { "enum": ["count_only", "partial", "exact"] },
+        "remaining": { "$ref": "#/$defs/CardCounts" }, "known_added": { "$ref": "#/$defs/CardCounts" },
+        "unknown_count": { "$ref": "#/$defs/Counter" }
+      },
+      "if": { "properties": { "tracking": { "const": "count_only" } } },
+      "then": { "not": { "anyOf": [
+        { "required": ["remaining"] }, { "required": ["known_added"] }, { "required": ["unknown_count"] }
+      ] } },
+      "else": { "required": ["remaining", "known_added", "unknown_count"] }
+    },
+    "PlayerState": {
+      "type": "object", "required": ["class", "hero", "hero_power", "board", "board_limit", "locations", "deck"],
+      "properties": {
+        "class": { "$ref": "#/$defs/HeroClass" },
+        "hero": { "$ref": "#/$defs/EntityId" }, "hero_power": { "$ref": "#/$defs/EntityId" },
+        "board": { "$ref": "#/$defs/EntityIds" }, "board_limit": { "$ref": "#/$defs/Counter" },
+        "weapon": { "$ref": "#/$defs/EntityId" }, "locations": { "$ref": "#/$defs/EntityIds" },
+        "deck": { "$ref": "#/$defs/Deck" }
+      }
+    },
+    "Self": {
+      "$ref": "#/$defs/PlayerState", "unevaluatedProperties": false,
+      "required": ["hand", "hand_limit", "secrets", "graveyard", "resources"],
+      "properties": {
+        "hand": { "$ref": "#/$defs/EntityIds" }, "hand_limit": { "$ref": "#/$defs/Counter" },
+        "secrets": { "$ref": "#/$defs/EntityIds" }, "graveyard": { "$ref": "#/$defs/CardCounts" },
+        "resources": {
+          "type": "object", "additionalProperties": false, "required": ["mana"],
+          "properties": { "mana": { "$ref": "#/$defs/Mana" }, "other": { "$ref": "#/$defs/Counters" } }
+        }
+      }
+    },
+    "Opponent": {
+      "$ref": "#/$defs/PlayerState", "unevaluatedProperties": false,
+      "required": ["hand_count", "secret_count", "public_graveyard"],
+      "properties": {
+        "hand_count": { "$ref": "#/$defs/Counter" }, "secret_count": { "$ref": "#/$defs/Counter" },
+        "public_graveyard": { "$ref": "#/$defs/CardCounts" }, "resources_other": { "$ref": "#/$defs/Counters" }
+      }
+    },
+    "Mana": {
+      "type": "object", "additionalProperties": false,
+      "required": ["available", "max", "used", "temporary", "overload_locked", "overload_next"],
+      "properties": {
+        "available": { "type": "integer" }, "max": { "type": "integer" }, "used": { "type": "integer" },
+        "temporary": { "type": "integer" }, "overload_locked": { "type": "integer" }, "overload_next": { "type": "integer" }
+      }
+    },
+    "Card": {
+      "type": "object", "additionalProperties": false, "required": ["name", "type", "text"],
+      "properties": {
+        "name": { "type": "string" }, "type": { "type": "string" }, "text": { "type": "string" },
+        "cost": { "type": "integer" }, "atk": { "type": "integer" }, "hp": { "type": "integer" },
+        "durability": { "type": "integer" }, "definition_source": { "const": "dynamic" },
+        "classes": { "$ref": "#/$defs/Strings" }, "tribes": { "$ref": "#/$defs/Strings" },
+        "keywords": { "$ref": "#/$defs/Strings" }
+      }
+    },
+    "Cost": {
+      "type": "object", "additionalProperties": false, "required": ["amount", "currency"],
+      "properties": { "amount": { "type": "integer" }, "currency": { "type": "string" } }
+    },
+    "Effect": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "counters"],
+      "properties": {
+        "kind": { "const": "unknown_public_effect" }, "source_entity": { "$ref": "#/$defs/EntityId" },
+        "card": { "$ref": "#/$defs/CardRef" }, "counters": { "$ref": "#/$defs/Counters" },
+        "text": { "type": "string" }, "text_status": { "const": "unavailable" }
+      },
+      "oneOf": [{ "required": ["text"] }, { "required": ["card", "text_status"] }]
+    },
+    "Entity": {
+      "type": "object", "additionalProperties": false, "required": ["card", "zone", "controller", "visibility"],
+      "properties": {
+        "card": { "$ref": "#/$defs/CardRef" }, "zone": { "type": "string" },
+        "controller": { "enum": ["self", "opponent", "none", "unknown"] }, "visibility": { "enum": ["self", "public"] },
+        "position": { "type": "integer" }, "atk": { "type": "integer" }, "hp": { "type": "integer" },
+        "max_hp": { "type": "integer" }, "armor": { "type": "integer" }, "durability": { "type": "integer" },
+        "charges": { "type": "integer" }, "cost": { "$ref": "#/$defs/Cost" },
+        "attacks_remaining": { "type": "integer" }, "attacks_this_turn": { "type": "integer" },
+        "location_cooldown": { "type": "integer" }, "definition_source": { "const": "dynamic" },
+        "exhausted": { "type": "boolean" }, "silenced": { "type": "boolean" }, "dormant": { "type": "boolean" },
+        "can_attack": { "type": "boolean" }, "frozen": { "type": "boolean" }, "immune": { "type": "boolean" },
+        "powered_up": { "type": "boolean" },
+        "disabled": { "type": "boolean" }, "activations_this_turn": { "type": "integer" },
+        "activations_this_game": { "type": "integer" }, "uses_remaining": { "type": "integer" },
+        "keywords": { "$ref": "#/$defs/Strings" }, "effects": { "type": "array", "items": { "$ref": "#/$defs/Effect" } }
+      }
+    },
+    "Placement": {
+      "type": "object", "additionalProperties": false, "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["before", "rightmost"] }, "entity": { "$ref": "#/$defs/EntityId" },
+        "side": { "const": "opponent" }
+      },
+      "if": { "properties": { "mode": { "const": "before" } } },
+      "then": { "required": ["entity"] }
+    },
+    "Action": {
+      "type": "object", "additionalProperties": false, "required": ["kind"],
+      "properties": {
+        "kind": { "enum": [
+          "activate_ability", "activate_location", "attack", "buy", "cancel", "cast_spell", "choose", "confirm",
+          "end_turn", "forge", "freeze", "hero_power", "mulligan", "pass_card", "play_hero", "play_location",
+          "play_minion", "play_weapon", "refresh", "select_entities", "select_option", "select_target",
+          "sell", "trade", "upgrade"
+        ] },
+        "source": { "$ref": "#/$defs/EntityId" }, "target": { "$ref": "#/$defs/EntityId" },
+        "choice": { "$ref": "#/$defs/Counter" }, "interaction": { "type": "string" },
+        "ability": { "type": "string" }, "branch": { "type": "string" }, "quantity": { "$ref": "#/$defs/Counter" },
+        "ordered": { "type": "boolean" }, "confirm": { "type": "boolean" },
+        "payment": { "type": "array", "items": { "$ref": "#/$defs/Cost" } },
+        "selected": { "$ref": "#/$defs/EntityIds" }, "replace": { "$ref": "#/$defs/EntityIds" },
+        "placement": { "$ref": "#/$defs/Placement" }
+      }
+    },
+    "Choice": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "candidates", "min_selections", "max_selections"],
+      "properties": {
+        "kind": { "type": "string" }, "source": { "$ref": "#/$defs/EntityId" },
+        "candidates": { "$ref": "#/$defs/EntityIds" }, "chosen": { "$ref": "#/$defs/EntityIds" },
+        "replace": { "$ref": "#/$defs/EntityIds" },
+        "min_selections": { "$ref": "#/$defs/Counter" }, "max_selections": { "$ref": "#/$defs/Counter" },
+        "rewind_cost": { "const": 0 }, "rewind_source_card": { "$ref": "#/$defs/CardRef" },
+        "rewind_current_result": { "$ref": "#/$defs/EntityIds" }
+      }
+    },
+    "HistoryEvent": {
+      "type": "object", "additionalProperties": false, "required": ["event"],
+      "properties": {
+        "event": { "enum": [
+          "action", "turn_start", "reveal", "choice_opened", "controller_resumed", "damage", "heal",
+          "health_change", "armor_change", "attack_change", "durability_change", "max_health_change",
+          "charges_change", "silenced_change", "dormant_change", "controller_change", "zone_change", "card_change",
+          "resource_change"
+        ] },
+        "side": { "type": ["string", "null"] }, "entity": { "$ref": "#/$defs/EntityId" },
+        "card": { "$ref": "#/$defs/CardRef" }, "cards": { "type": "array", "items": { "$ref": "#/$defs/CardRef" } },
+        "action": { "$ref": "#/$defs/Action" }, "amount": { "$ref": "#/$defs/Counter" }, "zone": { "type": "string" },
+        "resource": { "type": "string" },
+        "before": { "type": ["integer", "string", "boolean", "null"] },
+        "after": { "type": ["integer", "string", "boolean", "null"] },
+        "from": { "type": ["string", "null"] }, "to": { "type": ["string", "null"] },
+        "from_card": { "$ref": "#/$defs/CardRef" }, "to_card": { "$ref": "#/$defs/CardRef" },
+        "from_card_unknown": { "const": true }, "to_card_unknown": { "const": true }
+      }
+    },
+    "History": {
+      "type": "object", "additionalProperties": false, "required": ["previous_turn", "current_turn", "mechanics"],
+      "properties": {
+        "previous_turn": { "type": "array", "items": { "$ref": "#/$defs/HistoryEvent" } },
+        "current_turn": { "type": "array", "items": { "$ref": "#/$defs/HistoryEvent" } },
+        "mechanics": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["scope", "owner", "key", "value"],
+          "properties": {
+            "scope": { "enum": ["turn", "game"] }, "owner": { "enum": ["self", "opponent"] }, "key": { "type": "string" },
+            "value": { "oneOf": [{ "type": "integer" }, { "type": "object", "additionalProperties": { "type": "boolean" } }] }
+          }
+        } }
+      }
+    },
+    "StartingDeck": {
+      "type": "object", "additionalProperties": false, "required": ["mana_curve", "card_types", "main_deck"],
+      "properties": {
+        "mana_curve": { "type": "object", "additionalProperties": { "$ref": "#/$defs/Counter" } },
+        "card_types": { "type": "object", "additionalProperties": { "$ref": "#/$defs/Counter" } },
+        "main_deck": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["card_id", "count", "name", "kind", "cost", "text"],
+          "properties": {
+            "card_id": { "type": "string" }, "count": { "type": "integer", "minimum": 1 }, "name": { "type": "string" },
+            "kind": { "type": "string" }, "cost": { "$ref": "#/$defs/NullableInt" }, "text": { "type": "string" }
+          }
+        } }
+      }
+    },
+    "DeckGameplan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["archetype", "mulligan", "gameplan", "pitfalls", "deck_sha256"],
+      "properties": {
+        "archetype": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "mulligan": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "gameplan": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "pitfalls": { "type": "array", "maxItems": 3, "items": { "type": "string", "minLength": 1, "maxLength": 96 } },
+        "deck_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "DeckContext": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "own_starting_deck": { "$ref": "#/$defs/StartingDeck" },
+        "deck_gameplan": { "$ref": "#/$defs/DeckGameplan" }
+      }
+    },
+    "MatchPlanContext": {
+      "type": "object", "additionalProperties": false, "required": ["source_turn", "next_turn_plan"],
+      "properties": {
+        "source_turn": { "$ref": "#/$defs/Counter" },
+        "next_turn_plan": { "allOf": [{ "$ref": "#/$defs/NextTurnPlan" }, { "type": "string", "minLength": 1 }] }
+      }
+    },
+    "BoardTactics": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "board_occupied_slots", "locations_on_board", "free_board_slots", "hero_can_attack_now",
+        "confirmed_face_attack_damage", "confirmed_direct_spell_face_damage",
+        "enemy_hero_effective_hp", "confirmed_lethal_visible",
+        "self_effective_hp", "enemy_board_attack", "enemy_lethal_visible"
+      ],
+      "properties": {
+        "board_occupied_slots": { "$ref": "#/$defs/Counter" },
+        "locations_on_board": { "$ref": "#/$defs/Counter" },
+        "free_board_slots": { "$ref": "#/$defs/Counter" },
+        "hero_can_attack_now": { "type": "boolean" },
+        "confirmed_face_attack_damage": { "$ref": "#/$defs/Counter" },
+        "confirmed_direct_spell_face_damage": {
+          "description": "Null when a legal face-targeted spell is offered but its damage is unverified. Zero when no such action is offered.",
+          "anyOf": [{ "$ref": "#/$defs/Counter" }, { "type": "null" }]
+        },
+        "enemy_hero_effective_hp": { "$ref": "#/$defs/NullableInt" },
+        "confirmed_lethal_visible": { "type": "boolean" },
+        "self_effective_hp": { "$ref": "#/$defs/NullableInt" },
+        "enemy_board_attack": { "type": "integer" },
+        "enemy_lethal_visible": { "type": "boolean" },
+        "combined_attack_on_enemy_taunts": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["entity", "hp", "divine_shield", "ready_attackers", "combined_attack"],
+          "properties": {
+            "entity": { "$ref": "#/$defs/EntityId" }, "hp": { "$ref": "#/$defs/NullableInt" },
+            "divine_shield": { "type": "boolean" }, "ready_attackers": { "$ref": "#/$defs/Counter" },
+            "combined_attack": { "$ref": "#/$defs/Counter" }
+          }
+        } }
+      }
+    },
+    "CannonWarriorDeckTactics": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "deck_family", "fire_spell_played_this_turn",
+        "cannoneers_on_board", "engineers_on_board", "crowley_on_board", "southsea_captains_on_board", "pirates_on_board",
+        "hand_cannon_equipped", "hand_cannon_durability", "cannoneer_shots_per_trigger",
+        "damage_per_cannoneer_shot", "expected_volley_damage", "volley_is_random",
+        "remaining_deck_upper_bound"
+      ],
+      "properties": {
+        "deck_family": { "const": "cannon_warrior" },
+        "fire_spell_played_this_turn": { "type": ["boolean", "null"] },
+        "cannoneers_on_board": { "$ref": "#/$defs/Counter" }, "engineers_on_board": { "$ref": "#/$defs/Counter" },
+        "crowley_on_board": { "$ref": "#/$defs/Counter" }, "southsea_captains_on_board": { "$ref": "#/$defs/Counter" },
+        "pirates_on_board": { "$ref": "#/$defs/Counter" }, "hand_cannon_equipped": { "type": "boolean" },
+        "hand_cannon_durability": { "$ref": "#/$defs/NullableInt" },
+        "cannoneer_shots_per_trigger": { "$ref": "#/$defs/Counter" },
+        "damage_per_cannoneer_shot": { "$ref": "#/$defs/Counter" },
+        "expected_volley_damage": { "$ref": "#/$defs/Counter" }, "volley_is_random": { "const": true },
+        "remaining_deck_upper_bound": { "type": "object", "additionalProperties": { "$ref": "#/$defs/Counter" } },
+        "pending_cannoneers_from_hook": { "$ref": "#/$defs/Counter" },
+        "cannoneers_after_hook_resolve": { "$ref": "#/$defs/Counter" },
+        "ready_rush_ducklings": { "$ref": "#/$defs/Counter" },
+        "volcano_damage_now": { "enum": [3, 6, null] },
+        "volcano_damage_by_entity": {
+          "type": "object", "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+          "additionalProperties": { "enum": [3, 6, null] }
+        },
+        "board_slot_warnings": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["card_id", "name", "needed_free_slots", "free_board_slots", "tokens_lost_if_played_now"],
+          "properties": {
+            "card_id": { "type": "string" }, "name": { "type": "string" }, "needed_free_slots": { "$ref": "#/$defs/Counter" },
+            "free_board_slots": { "$ref": "#/$defs/Counter" }, "tokens_lost_if_played_now": { "$ref": "#/$defs/Counter" }
+          }
+        } }
+      }
+    },
+    "DeckTactics": {
+      "oneOf": [
+        { "$ref": "#/$defs/CannonWarriorDeckTactics" }
+      ]
+    },
+    "ExtraInfo": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "board_tactics": { "$ref": "#/$defs/BoardTactics" },
+        "deck_tactics": { "$ref": "#/$defs/DeckTactics" },
+        "deck_context": { "$ref": "#/$defs/DeckContext" },
+        "match_plan_context": { "$ref": "#/$defs/MatchPlanContext" }
+      }
+    },
+    "OptionIndex": { "type": "integer", "minimum": 0 },
+    "NextTurnPlan": { "type": ["string", "null"], "maxLength": 80 },
+    "PickOutput": {
+      "type": "object", "additionalProperties": false, "required": ["pick", "reason"],
+      "properties": {
+        "pick": { "$ref": "#/$defs/OptionIndex" }, "reason": { "type": "string" },
+        "next_turn_plan": { "$ref": "#/$defs/NextTurnPlan" }
+      }
+    },
+    "PlanOutput": {
+      "type": "object", "additionalProperties": false, "required": ["picks", "reason"],
+      "properties": {
+        "picks": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/OptionIndex" } },
+        "reason": { "type": "string" }, "next_turn_plan": { "$ref": "#/$defs/NextTurnPlan" }
+      }
+    }
+  }
+}

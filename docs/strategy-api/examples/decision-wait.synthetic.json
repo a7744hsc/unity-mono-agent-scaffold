@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "message_type": "decision_response",
+  "request_id": "synthetic-request-42",
+  "observation_id": "synthetic-observation-42",
+  "decision_id": "synthetic-decision-wait",
+  "status": "wait",
+  "execution_mode": "single",
+  "actions": [],
+  "wait_ms": 250,
+  "reason": "Synthetic wait; acquire a new observation before another decision.",
+  "model_state": null
+}

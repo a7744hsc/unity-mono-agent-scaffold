@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "message_type": "decision_response",
+  "request_id": "synthetic-request-42",
+  "observation_id": "synthetic-observation-42",
+  "decision_id": "synthetic-decision-stop",
+  "status": "stop",
+  "execution_mode": "single",
+  "actions": [],
+  "wait_ms": 0,
+  "reason": "Synthetic controlled stop; no concede or client exit.",
+  "model_state": null
+}
